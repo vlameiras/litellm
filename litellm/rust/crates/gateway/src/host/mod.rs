@@ -28,7 +28,13 @@ pub use spend_log::RustSpendLogHost;
 use std::sync::Arc;
 
 use litellm_gateway_auth::Authenticated;
-use litellm_gateway_auth_core::{Credential, authz::Layer};
+use std::collections::BTreeSet;
+
+use litellm_gateway_auth_core::{
+    Credential,
+    authz::Layer,
+    body::{self, Credentials},
+};
 use litellm_gateway_inference::routing::{Host, RouteAttempt};
 use tokio::sync::OnceCell;
 
@@ -83,6 +89,13 @@ impl Host for NativeHost {
         identity: &'a Authenticated<NativeRows>,
     ) -> impl Iterator<Item = Layer<'a>> {
         layers(identity)
+    }
+
+    async fn credentials(
+        &self,
+        names: &BTreeSet<String>,
+    ) -> Result<Credentials, litellm_gateway_auth_core::Error> {
+        body::credentials(&auth::NativeAuthHost::credential_store(), names).await
     }
 
     fn hooks(&self, identity: &Authenticated<NativeRows>) -> callbacks::Call {
